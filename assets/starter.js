@@ -20,20 +20,21 @@ document.addEventListener('DOMContentLoaded', () => {
     // ------------------------------------
     // --- GLOBAL VARIABLES ---
     // ------------------------------------
-    
+
     /** @type {Array} All job listings loaded from data.json */
     let allJobs = [];
-    
+
     /** @type {Array} Currently active manual filters */
     let manualFilters = [];
-    
+
     /** @type {Object} User profile data */
     let userProfile = { name: '', position: '', skills: [] };
-    
+
     /** @type {Array} Array of favorite job IDs */
     let favoriteJobIds = [];
-    
+
     // LocalStorage keys
+    let listSkills = []
     const PROFILE_STORAGE_KEY = 'jobAppUserProfile';
     const FAVORITES_STORAGE_KEY = 'jobAppFavorites';
     const ALL_JOBS_KEY = 'jobAppAllJobs';
@@ -45,6 +46,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('search-input');
     const statsCounter = document.getElementById('stats-counter');
     const filterBar = document.getElementById('filter-bar');
+    const jobCard = document.getElementsByClassName("job-card");
+    const articlsjob = document.querySelectorAll(".filter-tags-container .job-card")
 
     // DOM Elements - Profile
     const profileForm = document.getElementById('profile-form');
@@ -52,18 +55,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const profilePositionInput = document.getElementById('profile-position');
     const skillInput = document.getElementById('skill-input');
     const profileSkillsList = document.getElementById('profile-skills-list');
-    
+    const removeSkills = document.querySelectorAll(".profile-skill-remove")
+    const btnSaveinfo = document.querySelector(".profile-form__save-btn")
+    const error_message = document.querySelectorAll(".form-error")
+
     // DOM Elements - Tabs
     const tabsNav = document.querySelector('.tabs-nav');
     const tabContents = document.querySelectorAll('.tab-content');
-    
+
     // DOM Elements - Favorites
-    const favoriteJobsContainer = document.getElementById('favorite-jobs-container');
-    const favoritesCount = document.getElementById('favorites-count');
+    const favoriteJobsContainer = document.getElementById('favorite-jobs-container'); //hna fin biyt7et dakxi dyal favorite
+    const favoritesCount = document.getElementById('favorites-count');  // hada ra9em dyal x7al 3ndk flfavorite
+    const buttonfav = document.getElementsByClassName("job-card__favorite-btn"); // button li katwerek 3liha bax doz lfo9
 
     // DOM Elements - Job Management
     const manageJobsList = document.getElementById('manage-jobs-list');
     const addNewJobBtn = document.getElementById('add-new-job-btn');
+    const listNewjob = document.getElementById("manage-jobs-list")
 
     // DOM Elements - View Modal
     const viewModal = document.getElementById('job-modal');
@@ -74,7 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const manageModalCloseBtn = document.getElementById('modal-close-btn-manage');
     const manageModalTitle = document.getElementById('manage-modal-title');
     const manageJobForm = document.getElementById('manage-job-form');
-    
+
     // DOM Elements - Manage Form Fields
     const jobIdInput = document.getElementById('job-id-input');
     const jobCompanyInput = document.getElementById('job-company');
@@ -86,6 +94,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const jobLevelInput = document.getElementById('job-level');
     const jobSkillsInput = document.getElementById('job-skills');
     const jobDescriptionInput = document.getElementById('job-description');
+    const saveJobBtn = document.getElementById("save-job-btn")
+
 
     // ------------------------------------
     // --- DATA MANAGEMENT ---
@@ -104,12 +114,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // 2. If not, fetch from data.json
         // 3. Save to localStorage for persistence
         // 4. Handle errors appropriately
-        
+
         try {
             const response = await fetch('./assets/data/data.json');
             if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
             allJobs = await response.json();
-            saveAllJobs();
+
+            saveAllJobs(allJobs);
         } catch (error) {
             console.error("Error loading data.json:", error);
             jobListingsContainer.innerHTML = '<p class="job-listings__empty">Error loading job data.</p>';
@@ -120,8 +131,12 @@ document.addEventListener('DOMContentLoaded', () => {
      * Saves all jobs to localStorage
      * @function saveAllJobs
      */
-    const saveAllJobs = () => {
+    const saveAllJobs = (allJobs) => {
         // TODO: Implement localStorage save functionality
+
+
+
+
     };
 
     // ------------------------------------
@@ -139,6 +154,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // 1. Add error class to input
         // 2. Find error span element
         // 3. Display error message
+        input.classList.add("has-error")
+        error_message.forEach(srrMsg => {
+            srrMsg.innerHTML = "Not Valid , input should be just letter +2 (a-zA-Z)"
+        })
+
+
+
     };
 
     /**
@@ -150,6 +172,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // TODO: Implement error clearing logic
         // 1. Remove error classes from inputs
         // 2. Clear error messages
+
     };
 
     /**
@@ -162,9 +185,40 @@ document.addEventListener('DOMContentLoaded', () => {
         // 1. Check required fields
         // 2. Show errors if invalid
         // 3. Return validation result
+        const nameRegex = /^[a-zA-Z \s]{2,}$/
+        const positionRegex = /^[a-zA-Z]{2,}$/
+
+        btnSaveinfo.addEventListener("click", (e) => {
+            if (profileNameInput.value === "") {
+                e.preventDefault()
+
+            } else if (!nameRegex.test(profileNameInput.value)) {
+                e.preventDefault()
+
+                showError(profileNameInput)
+                e.preventDefault()
+            } else if (!positionRegex.test(profilePositionInput.value)) {
+                e.preventDefault()
+                showError(profilePositionInput)
+                e.preventDefault()
+
+            } else {
+                saveProfile()
+                profileNameInput.style.color = "green"
+                profileNameInput.style.borderColor = "green"
+                profilePositionInput.style.color = "green"
+                profilePositionInput.style.borderColor = "green"
+                error_message.forEach(srrMsg => {
+                    e.preventDefault()
+                    srrMsg.innerHTML = "Valid"
+
+                })
+            }
+        })
+
         return true;
     };
-
+    validateProfileForm()
     /**
      * Validates the job management form
      * @function validateJobForm
@@ -188,6 +242,12 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     const saveProfile = () => {
         // TODO: Implement profile saving
+        const localName = profileNameInput.value
+        const localPosition = profilePositionInput.value
+
+        localStorage.setItem("UserName", localName)
+        localStorage.setItem("Position", localPosition)
+        localStorage.setItem("skills", listSkills)
     };
 
     /**
@@ -202,14 +262,61 @@ document.addEventListener('DOMContentLoaded', () => {
      * Renders profile skills list
      * @function renderProfileSkills
      */
+
     const renderProfileSkills = () => {
+
+
         // TODO: Implement skills rendering
         // Use this HTML template for each skill:
         // `<li class="profile-skill-tag" data-skill="${skill}">
         //     <span>${skill}</span>
         //     <button class="profile-skill-remove" aria-label="Remove skill ${skill}">✕</button>
         //  </li>`
+
+
+        skillInput.addEventListener("keydown", (e) => {
+
+            if (e.key === "Enter") {
+
+                let skill = e.target.value
+                listSkills.push(skill)
+
+                profileSkillsList.innerHTML += `<li class="profile-skill-tag" data-skill="${skill}">
+            <span>${skill}</span>
+            <button class="profile-skill-remove" aria-label="Remove skill ${skill}">✕</button>
+         </li>`
+                e.preventDefault()
+                serachSkills(skill)
+                e.preventDefault()
+                handleSkillRemove(e)
+                e.target.value = ""
+            }
+        })
+
     };
+    function serachSkills(skill) {
+        var skills = []
+        for (let i = 0; i < 55; i++) {
+            skills.push(allJobs[i].skills)
+        }
+
+
+
+        for (let s = 0; s < skills.length; s++) {
+            for (let k = 0; k < skills[k].length; k++) {
+                if (skills[s][k].toLowerCase() === skill.toLowerCase()
+                ) {
+
+                    jobCard[s].style.display = "block"
+                    break
+
+                } else {
+                    jobCard[s].style.display = "none"
+                }
+            }
+        }
+
+    }
 
     /**
      * Renders profile form with saved data
@@ -250,12 +357,24 @@ document.addEventListener('DOMContentLoaded', () => {
      * @function handleSkillRemove
      * @param {Event} e - Click event
      */
+
     const handleSkillRemove = (e) => {
         // TODO: Implement skill removal
         // 1. Find clicked remove button
         // 2. Get skill name
         // 3. Remove from profile
         // 4. Re-render and apply filters
+
+        removeSkills.forEach(rmovebtn => {
+            rmovebtn.addEventListener("click", (e) => {
+                e.preventDefault()
+                rmovebtn.style.display = "none"
+
+            })
+        })
+
+
+
     };
 
     // ------------------------------------
@@ -267,15 +386,27 @@ document.addEventListener('DOMContentLoaded', () => {
      * @function saveFavorites
      */
     const saveFavorites = () => {
-        // TODO: Implement favorites saving
+
     };
 
     /**
      * Loads favorites from localStorage
      * @function loadFavorites
      */
+
     const loadFavorites = () => {
         // TODO: Implement favorites loading
+
+
+
+
+
+
+
+
+
+
+
     };
 
     /**
@@ -284,6 +415,7 @@ document.addEventListener('DOMContentLoaded', () => {
      */
     const renderFavoritesCount = () => {
         // TODO: Update favorites count in tab
+
     };
 
     /**
@@ -295,6 +427,15 @@ document.addEventListener('DOMContentLoaded', () => {
         // 1. Filter jobs by favorite IDs
         // 2. Use createJobCardHTML for each job
         // 3. Show empty message if no favorites
+        //  console.log(buttonfav)
+        for (let btn of buttonfav) {
+
+
+            btn.addEventListener("click", (e) => {
+                let getidfav = Number(e.target.getAttribute("data-job-id"))
+                toggleFavorite(getidfav, e);
+            })
+        }
     };
 
     /**
@@ -302,12 +443,30 @@ document.addEventListener('DOMContentLoaded', () => {
      * @function toggleFavorite
      * @param {number} jobId - Job ID to toggle
      */
-    const toggleFavorite = (jobId) => {
+    const toggleFavorite = (jobId, e) => {
         // TODO: Implement favorite toggle
         // 1. Check if job is already favorite
         // 2. Add or remove from favorites array
         // 3. Save to localStorage
         // 4. Update UI
+
+        if (favoriteJobIds.includes(jobId)) {
+            favoriteJobIds = favoriteJobIds.filter(id => id != jobId)
+            e.target.classList.remove("job-card__favorite-btn--active")
+            e.target.innerHTML = "☆"
+            const annuleFavorite = favoriteJobsContainer.querySelector(`[data-job-id="${jobId}"]`)
+            if (annuleFavorite) {
+                annuleFavorite.remove()
+            }
+
+            console.log("kayna")
+        } else {
+            e.target.classList.add("job-card__favorite-btn--active")
+            favoriteJobIds.push(jobId);
+            favoriteJobsContainer.innerHTML += createJobCardHTML(allJobs[jobId - 1])
+            e.target.innerHTML = "★"
+            console.log("makaynax")
+        }
     };
 
     // ------------------------------------
@@ -322,17 +481,17 @@ document.addEventListener('DOMContentLoaded', () => {
         tabsNav.addEventListener('click', (e) => {
             const clickedTab = e.target.closest('.tab-item');
             if (!clickedTab) return;
-            
+
             // Update active tab
             tabsNav.querySelectorAll('.tab-item').forEach(tab => tab.classList.remove('tab-item--active'));
             clickedTab.classList.add('tab-item--active');
-            
+
             // Show/hide tab content
             const tabId = clickedTab.dataset.tab;
             tabContents.forEach(content => {
                 content.classList.toggle('tab-content--active', content.id === `tab-${tabId}`);
             });
-            
+
             // Load tab-specific content
             if (tabId === 'favorites') renderFavoriteJobs();
             if (tabId === 'manage') renderManageList();
@@ -417,7 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * Renders job management list
      * @function renderManageList
      */
-    const renderManageList = () => {
+    const renderManageList = (job) => {
         // TODO: Implement manage list rendering
         // Use this HTML template for each job:
         // `<li class="manage-job-item" data-job-id="${job.id}">
@@ -431,6 +590,9 @@ document.addEventListener('DOMContentLoaded', () => {
         //         <button class="btn btn--danger btn-delete">Delete</button>
         //     </div>
         //  </li>`
+
+
+
     };
 
     /**
@@ -438,6 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
      * @function handleManageFormSubmit
      * @param {Event} e - Form submit event
      */
+    
     const handleManageFormSubmit = (e) => {
         // TODO: Implement job save logic
         // 1. Prevent default submission
@@ -446,19 +609,137 @@ document.addEventListener('DOMContentLoaded', () => {
         // 4. Add new job or update existing
         // 5. Save to localStorage
         // 6. Update UI and close modal
-    };
+        let idCountor = 56;
 
+        const validRejex = /^[a-zA-Z\s,\s]+$/
+
+        saveJobBtn.addEventListener("click", (e) => {
+            let cretJob = []
+            let creat = true
+            e.preventDefault()
+            const inpCompany = jobCompanyInput.value.trim() //
+            cretJob.push(inpCompany)
+            const inpPosition = jobPositionInput.value.trim() //
+            cretJob.push(inpPosition)
+            const inpLogo = jobLogoInput.value.trim() //
+            cretJob.push(inpLogo)
+            const inpContract = jobContractInput.value.trim()
+            const inpLocation = jobLocationInput.value.trim() //
+            cretJob.push(inpLocation)
+            const inpRole = jobRoleInput.value.trim()
+            const inpLevel = jobLevelInput.value.trim()
+            const inpSkills = jobSkillsInput.value.trim()
+            const inpDescription = jobDescriptionInput.value.trim()
+            if (inpCompany === "" || !validRejex.test(inpCompany)) {
+                jobCompanyInput.classList.add("has-error")
+                creat = false
+            } else if (validRejex.test(inpCompany)) {
+                jobCompanyInput.classList.remove("has-error")
+            }
+
+            if (inpPosition === "" || !validRejex.test(inpPosition)) {
+                jobPositionInput.classList.add("has-error")
+                creat = false
+            } else {
+                jobPositionInput.classList.remove("has-error")
+            }
+
+            
+
+            if (inpContract === "" || !validRejex.test(inpContract)) {
+                jobContractInput.classList.add("has-error")
+                creat = false
+            } else {
+                jobContractInput.classList.remove("has-error")
+            }
+            if (inpLocation === "" || !validRejex.test(inpLocation)) {
+                jobLocationInput.classList.add("has-error")
+                creat = false
+            } else {
+                jobLocationInput.classList.remove("has-error")
+            }
+            if (inpRole === "" || !validRejex.test(inpRole)) {
+                jobRoleInput.classList.add("has-error")
+                creat = false
+            } else {
+                jobRoleInput.classList.remove("has-error")
+            }
+            if (inpLevel === "" || !validRejex.test(inpLevel)) {
+                jobLevelInput.classList.add("has-error")
+                creat = false
+            } else {
+                jobLevelInput.classList.remove("has-error")
+            }
+            if (inpSkills === "" || !validRejex.test(inpSkills)) {
+                jobSkillsInput.classList.add("has-error")
+                creat = false
+            } else {
+                jobSkillsInput.classList.remove("has-error")
+            }
+            if (inpDescription === "") {
+                jobDescriptionInput.classList.add("has-error")
+                creat = false
+            } else {
+                jobDescriptionInput.classList.remove("has-error")
+            }
+            if (creat == true) {
+                listNewjob.innerHTML += `<li class="manage-job-item" data-job-id="${idCountor}">
+            <img src="${cretJob[2]}" alt="" class="job-card__logo" style="position: static; width: 48px; height: 48px; border-radius: 5px;">
+            <div class="manage-job-item__info">
+                <h4>${cretJob[1]}</h4>
+                <p>${cretJob[0]} - ${cretJob[3]}</p>
+            </div>
+            <div class="manage-job-item__actions">
+                <button class="btn btn--secondary btn-edit">Edit</button>
+                <button class="btn btn--danger btn-delete">Delete</button>
+            </div>
+         </li>`
+         
+         handleManageListClick()
+         idCountor++
+         
+            cretJob = []
+                
+            }
+
+
+        })
+
+
+
+
+    };
+    handleManageFormSubmit()
     /**
      * Handles manage list clicks (edit/delete)
      * @function handleManageListClick
      * @param {Event} e - Click event
      */
-    const handleManageListClick = (e) => {
+    const handleManageListClick = () => {
         // TODO: Implement edit/delete functionality
         // 1. Determine if edit or delete button clicked
         // 2. Get job ID
         // 3. For edit: open manage modal with job data
         // 4. For delete: confirm and remove job
+        const deletejob = document.getElementsByClassName("btn-delete");
+        const editjob = document.getElementsByClassName("btn-edit")
+        for(let btn of deletejob){
+            btn.addEventListener("click",(e)=>{
+                const jobId = btn.parentElement.parentElement.getAttribute("data-job-id");
+                const fish = listNewjob.querySelector(`[data-job-id="${jobId}"]`)
+                fish.style.display = "none"
+                console.log(fish)
+            })
+        }
+        for(let btn of editjob){
+            btn.addEventListener("click", (e)=>{
+                const jobeditId = btn.parentElement.parentElement.getAttribute("data-job-id");
+                btn.addEventListener('click', () => openManageModal(jobId = jobeditId));
+            })
+        }
+
+        
+        
     };
 
     // ------------------------------------
@@ -478,9 +759,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const newBadge = isNew ? '<span class="job-card__badge job-card__badge--new">NEW!</span>' : '';
         const featuredBadge = featured ? '<span class="job-card__badge job-card__badge--featured">FEATURED</span>' : '';
         const featuredClass = featured ? 'job-card--featured' : '';
-        
+
         const isFavorite = favoriteJobIds.includes(id);
-        const favoriteClass = isFavorite ? 'job-card__favorite-btn--active' : '';
+        const favoriteClass = isFavorite ? 'job-card__favorite-btn-active-' : '';
         const favoriteIcon = isFavorite ? '★' : '☆';
 
         return `
@@ -542,12 +823,92 @@ document.addEventListener('DOMContentLoaded', () => {
      * Applies all active filters and updates display
      * @function applyAllFilters
      */
-    const applyAllFilters = () => {
+    const applyAllFilters = (skill) => {
         // TODO: Implement comprehensive filtering
         // 1. Get search term
         // 2. Combine profile skills and manual filters
         // 3. Filter jobs by tags and search term
         // 4. Update all UI components
+        var company = []
+        var position = []
+        var role = []
+        var level = []
+        var postedAt = []
+        var contract = []
+        var location = []
+        var skills = []
+        var description = []
+        var featured = []
+        for (let id = 0; id < 55; id++) {
+
+            company.push(allJobs[id].company)
+
+            position.push(allJobs[id].position)
+            role.push(allJobs[id].role)
+            level.push(allJobs[id].level)
+            postedAt.push(allJobs[id].postedAt)
+            contract.push(allJobs[id].contract)
+            location.push(allJobs[id].location)
+            skills.push(allJobs[id].skills)
+            description.push(allJobs[id].description)
+            featured.push(allJobs[id].featured)
+
+
+        }
+        searchInput.addEventListener("keyup", function () {
+
+
+
+            for (let ser = 0; ser < 55; ser++) {
+
+                if (position[ser].toLowerCase().indexOf(searchInput.value.toLowerCase()) == -1
+                ) {
+                    statsCounter.style.display = "none"
+                    jobCard[ser].style.display = "none"
+                } else {
+                    statsCounter.style.display = "block"
+                    jobCard[ser].style.display = "block"
+                    continue;
+                }
+
+                if (company[ser].toLowerCase().indexOf(searchInput.value.toLowerCase()) == -1
+                ) {
+                    statsCounter.style.display = "none"
+                    jobCard[ser].style.display = "none"
+                } else {
+                    statsCounter.style.display = "block"
+                    jobCard[ser].style.display = "block"
+                    continue;
+                }
+
+                if (location[ser].toLowerCase().indexOf(searchInput.value.toLowerCase()) == -1
+                ) {
+                    statsCounter.style.display = "none"
+                    jobCard[ser].style.display = "none"
+                } else {
+                    statsCounter.style.display = "block"
+                    jobCard[ser].style.display = "block"
+                    continue;
+                }
+                if (role[ser].toLowerCase().indexOf(searchInput.value.toLowerCase()) == -1
+                ) {
+                    statsCounter.style.display = "none"
+                    jobCard[ser].style.display = "none"
+                } else {
+                    statsCounter.style.display = "block"
+                    jobCard[ser].style.display = "block"
+                    continue;
+                }
+
+
+
+
+            }
+
+        })
+
+
+
     };
 
     // ------------------------------------
@@ -621,13 +982,13 @@ document.addEventListener('DOMContentLoaded', () => {
         viewModal.addEventListener('click', (e) => { if (e.target === viewModal) closeViewModal(); });
         manageModalCloseBtn.addEventListener('click', closeManageModal);
         manageModal.addEventListener('click', (e) => { if (e.target === manageModal) closeManageModal(); });
-        
+
         // Management events
         addNewJobBtn.addEventListener('click', () => openManageModal());
-        
+
         // Initial job display
         renderJobs(allJobs);
-        
+
         // TODO: Add remaining event listeners
         // Profile events
         // Filter events  
